@@ -16,8 +16,9 @@ the ancilla factor of every string against the thermal state
 diag(1 - p_e, p_e):  I -> 1,  Z -> 1 - 2 p_e,  X, Y -> 0.
 
 Truncation: after every op, strings with |coeff| < atol are dropped, and
-(optionally) strings of Pauli weight > max_weight.  With the defaults this
-is exact up to round-off and matches analytic_trajectories().
+(optionally) strings of Pauli weight > max_weight on the system qubits.
+With the defaults this is exact up to round-off and matches
+analytic_trajectories().
 
 Labels are in Qiskit order (leftmost character = highest qubit index), on
 n_sys + 1 qubits inside a round; the ancilla is qubit n_sys, the leftmost.
@@ -49,7 +50,8 @@ def _set_local(label, qubits, local):
 
 def _decompose(M):
     """Hermitian matrix -> [(label, real coeff)]."""
-    spo = SparsePauliOp.from_operator(M)
+    # from_operator cuts at max(atol, rtol), default 1e-5 -- far too coarse here
+    spo = SparsePauliOp.from_operator(M, atol=0, rtol=0)
     return [(l, c.real) for l, c in zip(spo.paulis.to_labels(), spo.coeffs)
             if abs(c) > 1e-14]
 
@@ -99,19 +101,20 @@ def _trace_ancilla(terms, op):
     return out
 
 
-def _truncate(terms, atol, max_weight):
+def _truncate(terms, atol, max_weight, n_sys):
+    """Weight counts system qubits only (the rightmost n_sys characters)."""
     return {l: c for l, c in terms.items()
             if abs(c) >= atol
-            and (max_weight is None or len(l) - l.count("I") <= max_weight)}
+            and (max_weight is None or n_sys - l[-n_sys:].count("I") <= max_weight)}
 
 
-def _adjoint_ops(terms, ops, cache, atol, max_weight):
+def _adjoint_ops(terms, ops, cache, atol, max_weight, n_sys):
     """The adjoint of an op sequence, i.e. its ops' adjoints in reverse order."""
     for op in reversed(ops):
         if isinstance(op, Mixture):
             acc = defaultdict(float)
             for p, branch in zip(op.probs, op.branches):
-                for l, c in _adjoint_ops(terms, branch, cache, atol, max_weight).items():
+                for l, c in _adjoint_ops(terms, branch, cache, atol, max_weight, n_sys).items():
                     acc[l] += p * c
             terms = acc
         elif isinstance(op, PrepareAncilla):
@@ -120,7 +123,7 @@ def _adjoint_ops(terms, ops, cache, atol, max_weight):
             terms = _apply_local(terms, op, cache)
         else:
             raise TypeError(op)
-        terms = _truncate(terms, atol, max_weight)
+        terms = _truncate(terms, atol, max_weight, n_sys)
     return terms
 
 
@@ -129,7 +132,13 @@ def _plus_expectation(terms):
     return sum(c for l, c in terms.items() if set(l) <= {"I", "X"})
 
 
-def heis_evo(model, obs_dict, n_max, atol=1e-12, max_weight=None):
+def _to_op(terms, n_sys):
+    if not terms:
+        return SparsePauliOp("I" * n_sys, 0.0)
+    return SparsePauliOp.from_list(list(terms.items()))
+
+
+def heis_evo(model, obs_dict, n_max, atol=1e-12, max_weight=None, keep_all=False):
     """
     Propagate each observable n_max rounds in the Heisenberg picture as a
     truncated Pauli sum (see the module docstring).
@@ -137,7 +146,8 @@ def heis_evo(model, obs_dict, n_max, atol=1e-12, max_weight=None):
     Returns (traj, evolved):
       traj    : {name: <O>_n for n = 0..n_max}, as analytic_trajectories()
       evolved : {name: O_{n_max} = (Phi^dagger)^n_max (O)} as a SparsePauliOp
-                on the n_sys system qubits
+                on the n_sys system qubits; with keep_all=True instead the
+                list [O_0, O_1, ..., O_{n_max}]
     """
     rnd = model.build_round()
     cache = {}
@@ -145,11 +155,13 @@ def heis_evo(model, obs_dict, n_max, atol=1e-12, max_weight=None):
     evolved = {}
     for k, obs in obs_dict.items():
         terms = {l: c.real for l, c in zip(obs.paulis.to_labels(), obs.coeffs)}
+        history = []
         for n in range(n_max + 1):
             traj[k][n] = _plus_expectation(terms)
+            if keep_all:
+                history.append(_to_op(terms, model.n_sys))
             if n < n_max:
                 padded = {"I" + l: c for l, c in terms.items()}   # add the fresh ancilla
-                terms = _adjoint_ops(padded, rnd.ops, cache, atol, max_weight)
-        evolved[k] = (SparsePauliOp.from_list(list(terms.items())) if terms
-                      else SparsePauliOp("I" * model.n_sys, 0.0))
+                terms = _adjoint_ops(padded, rnd.ops, cache, atol, max_weight, rnd.n_sys)
+        evolved[k] = history if keep_all else _to_op(terms, model.n_sys)
     return traj, evolved

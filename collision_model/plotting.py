@@ -1,7 +1,12 @@
 """The notebook's figures."""
 
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
+
+# shared report style (the Julia scripts set the same values)
+plt.style.use(Path(__file__).resolve().parent.parent / "report.mplstyle")
 
 
 def plot(ns, traj, fixed_exact, eps=1e-3):

@@ -138,3 +138,47 @@ def analytic_trajectories(model, obs_dict, n_max, phi=None):
             traj[k][n] = np.trace(Omat @ rho_n).real
         vec = phi @ vec
     return traj
+
+
+def branch_channels(model):
+    """
+    The per-branch channels that system_channel_matrix() averages: one Phi_b
+    for every mixture-free op sequence of the round (for partner=RANDOM,
+    branch b is the collision with system qubit b), with its probability.
+
+    Returns (probs, phis).
+    """
+    rnd = model.build_round()
+    probs, phis = zip(*[(p, branch_channel_matrix(rnd, ops)) for p, ops in rnd.branches()])
+    return np.array(probs), list(phis)
+
+
+def sampled_trajectories(model, obs_dict, n_max, rng=None, channels=None):
+    """
+    <O>_n for n = 0..n_max along ONE run: a branch (e.g. the random collision
+    partner) is drawn independently every round, once, and the state is
+    stepped through that branch's channel -- so <O>_{n+1} continues the same
+    history as <O>_n.  Within a round everything else (the thermal ancilla,
+    the noise) is still averaged.  The mean over many runs is
+    analytic_trajectories().
+
+    channels : (probs, phis) from branch_channels(model).  Building them is
+               the expensive part, so pass them in when doing many runs.
+
+    Returns (traj, branch_seq), branch_seq[n] = the branch used in round n+1.
+    """
+    rng = np.random.default_rng() if rng is None else rng
+    probs, phis = branch_channels(model) if channels is None else channels
+    branch_seq = rng.choice(len(phis), size=n_max, p=probs)
+    D_SYS = 2 ** model.n_sys
+    obs_matrices = {k: obs.to_matrix() for k, obs in obs_dict.items()}
+
+    traj = {k: np.empty(n_max + 1) for k in obs_dict}
+    vec = initial_density_matrix(model.n_sys)
+    for n in range(n_max + 1):
+        rho_n = vec.reshape(D_SYS, D_SYS, order="F")
+        for k, Omat in obs_matrices.items():
+            traj[k][n] = np.trace(Omat @ rho_n).real
+        if n < n_max:
+            vec = phis[branch_seq[n]] @ vec
+    return traj, branch_seq

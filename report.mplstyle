@@ -1,0 +1,33 @@
+# Shared figure style for the report.  The Julia scripts set the same values
+# with Plots.default(...) -- change both together.
+
+font.family         : serif
+font.serif          : cmr10
+mathtext.fontset    : cm
+axes.formatter.use_mathtext : True
+axes.unicode_minus  : False
+
+font.size           : 10
+axes.titlesize      : 11
+axes.labelsize      : 11
+xtick.labelsize     : 9
+ytick.labelsize     : 9
+legend.fontsize     : 8
+figure.titlesize    : 12
+
+# tab10
+axes.prop_cycle     : cycler('color', ['1f77b4', 'ff7f0e', '2ca02c', 'd62728', '9467bd', '8c564b', 'e377c2', '7f7f7f', 'bcbd22', '17becf'])
+lines.linewidth     : 1.5
+lines.markersize    : 4
+
+axes.grid           : True
+grid.alpha          : 0.3
+grid.linewidth      : 0.5
+xtick.direction     : out
+ytick.direction     : out
+
+legend.frameon      : True
+legend.framealpha   : 0.8
+
+savefig.dpi         : 300
+savefig.bbox        : tight

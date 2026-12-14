@@ -25,6 +25,7 @@ from .ir import Gate, Mixture, PrepareAncilla, Round, Unitary
 from .noise import NoNoise
 
 RANDOM = "random"
+CASCADE = "cascade"
 
 
 def as_unitary(u, num_qubits=None):
@@ -42,9 +43,13 @@ def as_unitary(u, num_qubits=None):
 
 def with_partner(partner, n_sys, exchange):
     """
-    The collision ops for a fixed partner, or a Mixture over all n_sys
-    partners for RANDOM.  exchange(q) -> ops of a collision with qubit q.
+    The collision ops for a fixed partner, a Mixture over all n_sys partners
+    for RANDOM, or for CASCADE the SAME ancilla colliding with qubit 0, 1, ...,
+    n_sys-1 in turn (it carries what it picked up along the chain, so this
+    couples the system qubits).  exchange(q) -> ops of a collision with qubit q.
     """
+    if partner == CASCADE:
+        return tuple(op for q in range(n_sys) for op in exchange(q))
     if partner == RANDOM:
         branches = tuple(exchange(q) for q in range(n_sys))
         return (Mixture(branches, (1.0 / n_sys,) * n_sys),)
@@ -95,7 +100,8 @@ class ExchangeCollision:
     theta   : 0 = no collision, pi/2 = full excitation exchange
     partner : system qubit the ancilla collides with, or RANDOM for a partner
               drawn uniformly from the n_sys system qubits, independently
-              every round (the old RANDOM_COLLISION_QUBIT=True).
+              every round (the old RANDOM_COLLISION_QUBIT=True), or CASCADE
+              for one ancilla colliding with every system qubit in turn.
     """
     theta: float = 0.45 * np.pi
     partner: object = 0
@@ -114,7 +120,7 @@ class UnitaryCollision:
     i.e. the matrix acts on H_anc (x) H_partner -- a Hamiltonian built as
     SparsePauliOp(["XZ"]) means X on the ancilla, Z on the partner.
 
-    partner : as for ExchangeCollision (an index, or RANDOM).
+    partner : as for ExchangeCollision (an index, RANDOM or CASCADE).
     """
     unitary: object = field(repr=False)
     partner: object = 0
@@ -132,10 +138,14 @@ class UnitaryCollision:
 class IsingChain:
     J: float = 0.35            # nearest-neighbour ZZ strength; 0 = no spreading
     h: float = 0.25            # transverse field
+    symmetric: bool = False    # True: rzz(J/2) . rx(h) . rzz(J/2), a symmetric Trotter step
 
     def ops(self, n_sys):
-        zz = tuple(Gate("rzz", (q, q + 1), (2 * self.J,)) for q in range(n_sys - 1))
         x = tuple(Gate("rx", (q,), (2 * self.h,)) for q in range(n_sys))
+        if self.symmetric:
+            half_zz = tuple(Gate("rzz", (q, q + 1), (self.J,)) for q in range(n_sys - 1))
+            return half_zz + x + half_zz
+        zz = tuple(Gate("rzz", (q, q + 1), (2 * self.J,)) for q in range(n_sys - 1))
         return zz + x
 
 
