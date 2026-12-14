@@ -41,3 +41,9 @@ Thumbs.db
 
 # Environment variables / secrets (if you ever use API keys, e.g. IBM Quantum tokens)
 .env
+
+# Claude Code skills (reinstalled from skills-lock.json)
+.claude/skills/
+
+# Generated figures
+testing/figures/
