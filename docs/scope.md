@@ -1,0 +1,7 @@
+# Thesis scope
+
+This repository covers the numerical part.
+
+The goal of this thesis is to study the classical simulation of repeated interaction quantum systems using Pauli propagation, both analytically and numerically. The student will investigate how the structure and locality of the interactions, ancillary resets, and noise affect the growth and decay of Pauli components. Particular attention will be given to approximating local observables using truncated Pauli expansions and to understanding how truncation errors accumulate over repeated interactions. The analytical part will seek conditions under which accurate simulation is possible with a manageable number of Pauli terms, and derive error and computational-cost bounds for suitable model classes.
+
+On the numerical side, the student will implement Pauli propagation for representative repeated interaction models and benchmark it against exact density-matrix simulations for small systems. He will compare truncation strategies based on Pauli weight and coefficient size, measuring their accuracy, runtime, and memory requirements as the system size, number of interactions, and model parameters vary. Models of thermalization and Gibbs-state preparation will provide concrete test cases. The numerical findings will guide the formulation and investigation of conjectures about the interplay between locality, dissipation, and classical simulability, while also identifying regimes in which the method becomes inefficient or inaccurate.
