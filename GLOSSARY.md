@@ -21,7 +21,7 @@ _Avoid_: Environment (for a single qubit), reservoir
 
 **Round**:
 One application of the system channel: initialise an **Ancilla** from the **Bath**, apply all **Collisions** and **Free evolution**, then trace the **Ancilla** out. The channel is the average over all of the round's **Branches**.
-_Avoid_: Step, collision (for the whole round)
+_Avoid_: Step, layer, collision (for the whole round)
 
 **Collision**:
 The full unitary from the start to the end of the coupling between the **Ancilla** and its **Partner**, including any **System Hamiltonian** acting at the same time (the parts need not commute); a **Round** contains one or more.
@@ -63,7 +63,37 @@ _Avoid_: Noiseless model, clean model
 ### Heisenberg-picture propagation
 
 **Weight**:
-The number of non-identity factors on the system qubits in a Pauli string; the **Ancilla** factor never counts.
+The number of non-identity factors on the system qubits in a Pauli string; the **Ancilla** factor never counts. "Degree" (deg(P) = |supp(P)|) is the synonym used in the literature.
 
 **Truncation**:
-Dropping Pauli strings during propagation, by **Weight** or by coefficient size.
+Dropping Pauli strings during propagation by a truncation rule (a **Weight** cutoff or coefficient size), applied at **Round** boundaries.
+
+**Memory guard**:
+A loose **Truncation** applied after every gate within a **Round**, only to bound peak memory; what it drops is logged, so that its error is kept apart from the error of the truncation rule under study.
+
+**Weight distribution**:
+For each **Weight** k, the number of Pauli strings of the propagated observable with that **Weight** and the sum of their squared coefficients.
+
+**Support profile**:
+For each system qubit, the sum of squared coefficients of the Pauli strings that act non-trivially on it; over **Rounds** it shows the light cone of the observable.
+
+### Results and checks
+
+**Run**:
+One sampled realisation of the **Branch** sequence over all **Rounds**, giving one sample of each expectation value.
+_Avoid_: Trajectory (for a single sample), shot
+
+**Trajectory**:
+The expectation values of an observable over the **Rounds**, averaged over **Branches**, either exactly or as the mean over many **Runs**.
+_Avoid_: Expectation series, run (for the average)
+
+**Exact reference**:
+A dense simulation of the same channel at small system size, against which **Truncation** and **Splitting error** are measured.
+_Avoid_: Benchmark (alone), ground truth
+
+**Gibbs reference**:
+The Gibbs state of the **System Hamiltonian** expected as the **Fixed point** of a thermalizing model, where it is available; a check of the physics, kept separate from the **Exact reference**.
+
+**Splitting error**:
+The error from approximating a **Collision**'s time-dependent evolution by a sequence of short-time factors, distinct from the error of **Truncation**.
+_Avoid_: Trotter error (fine in prose, but not as a separate term)
