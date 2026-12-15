@@ -1,5 +1,5 @@
 import Pkg
-Pkg.activate(@__DIR__)
+Pkg.activate(joinpath(@__DIR__, ".."))
 using PauliPropagation
 using Plots
 using LaTeXStrings
@@ -88,7 +88,7 @@ for (tol, t) in zip(tols, trunc)
 end
 
 # --- figures ------------------------------------------------------------------
-figdir = joinpath(@__DIR__, "..", "testing", "figures")
+figdir = joinpath(@__DIR__, "..", "..", "testing", "figures")
 ns = 0:n_max
 
 # convergence to the identity (as fixed_tfim_identity_weight.png)

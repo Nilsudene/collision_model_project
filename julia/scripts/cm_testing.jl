@@ -1,5 +1,5 @@
 import Pkg
-Pkg.activate(@__DIR__)
+Pkg.activate(joinpath(@__DIR__, ".."))
 using PauliPropagation
 using Random
 using Plots
@@ -112,7 +112,7 @@ p = plot(1:n_col, expvals,
     xlabel = "collisions",
     ylabel = L"\langle O \rangle",
     legend = false)
-savefig(p, joinpath(@__DIR__, "..", "testing", "figures", "fixed_tfim_expval.png"))
+savefig(p, joinpath(@__DIR__, "..", "..", "testing", "figures", "fixed_tfim_expval.png"))
 display(p)
 
 pw1 = plot(1:n_col, [w_total w_ident],
@@ -123,5 +123,5 @@ pw2 = plot(1:n_col, w_ident ./ w_total,
     ylabel = "identity fraction",
     legend = false)
 pw = plot(pw1, pw2, layout = (2, 1))
-savefig(pw, joinpath(@__DIR__, "..", "testing", "figures", "fixed_tfim_identity_weight.png"))
+savefig(pw, joinpath(@__DIR__, "..", "..", "testing", "figures", "fixed_tfim_identity_weight.png"))
 display(pw)
